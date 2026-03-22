@@ -1,0 +1,63 @@
+package org.firstinspires.ftc.teamcode.v2.robot;
+
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
+import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.IMU;
+
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
+
+public class ImuTurning {
+    Chassis chassis;
+    private Telemetry imuTelemetry;
+    private IMU imu;
+
+    public ImuTurning(HardwareMap hardwareMap, Telemetry telemetry, Chassis chassis){
+        this.chassis = chassis;
+        imu = hardwareMap.get(IMU.class, "imu 1");
+
+        IMU.Parameters parameters = new IMU.Parameters(
+                new RevHubOrientationOnRobot(
+                        RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
+                        RevHubOrientationOnRobot.UsbFacingDirection.UP
+                )
+        );
+        imu.initialize(parameters);
+
+        this.imuTelemetry = telemetry;
+    }
+
+    public boolean turnToDegrees(double targetAngle, double kP, double tolerance){
+
+        double currentAngle = getHeading();
+        double error = angleWrap(targetAngle - currentAngle);
+
+        if (Math.abs(error) < tolerance){
+            chassis.stopChasis();
+            return false;
+        }
+
+        double turnPower = kP * error;
+        turnPower = Math.max(-0.5, Math.min(0.5, turnPower));
+
+        chassis.turn(turnPower);
+
+        imuTelemetry.addData("Target", targetAngle);
+        imuTelemetry.addData("Heading", currentAngle);
+        imuTelemetry.addData("Error", error);
+
+        return true;
+    }
+
+    public double getHeading() {
+        YawPitchRollAngles angles = imu.getRobotYawPitchRollAngles();
+        return angles.getYaw(AngleUnit.DEGREES);
+    }
+
+    public double angleWrap(double angle) {
+        while (angle > 180) angle -= 360;
+        while (angle < -180) angle += 360;
+        return angle;
+    }
+}

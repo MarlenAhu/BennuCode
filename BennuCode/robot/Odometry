@@ -1,0 +1,75 @@
+package org.firstinspires.ftc.teamcode.v2.robot;
+
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+
+public class Odometry {
+
+    private Chassis chassis;
+    private Telemetry telemetry;
+
+    private int startForward;
+    private int startSide;
+
+    private int targetTicks;
+    private double forwardPower;
+    private double kP = 0.003;
+
+    private boolean moving = false;
+
+    public Odometry(Telemetry telemetry, Chassis chassis) {
+        this.chassis = chassis;
+        this.telemetry = telemetry;
+
+        chassis.resetEncoders();
+    }
+
+    private int getForwardTicks() {
+        return (chassis.getLF()
+                + chassis.getRF()
+                + chassis.getLB()
+                + chassis.getRB()) / 4;
+    }
+
+    private int getStrafeTicks() {
+        return (chassis.getLF()
+                - chassis.getRF()
+                - chassis.getLB()
+                + chassis.getRB()) / 4;
+    }
+
+    public void startForward(int ticks, double power) {
+        startForward = getForwardTicks();
+        startSide = getStrafeTicks();
+
+        targetTicks = ticks;
+        forwardPower = power;
+        moving = true;
+    }
+
+    public boolean updateForward() {
+        if (!moving) return false;
+
+        int forwardNow = getForwardTicks();
+        int sideNow = getStrafeTicks();
+
+        int forwardTravel = Math.abs(forwardNow - startForward);
+        int sideError = sideNow - startSide;
+
+        if (forwardTravel >= targetTicks) {
+            chassis.stopChasis();
+            moving = false;
+            return false;
+        }
+
+        double correction = -sideError * kP;
+        correction = Math.max(-0.3, Math.min(0.3, correction));
+
+        chassis.mecanumDrive(forwardPower, correction, 0, false);
+
+        telemetry.addData("Forward", forwardTravel);
+        telemetry.addData("Side error", sideError);
+        telemetry.addData("Correction", correction);
+
+        return true;
+    }
+}

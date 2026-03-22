@@ -1,0 +1,62 @@
+package org.firstinspires.ftc.teamcode.v2.teleops;
+
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.IMU;
+
+import org.firstinspires.ftc.teamcode.v2.robot.Chassis;
+import org.firstinspires.ftc.teamcode.v2.robot.Robot;
+
+@TeleOp(name = "AdelitasTeleopV2", group = "StarterBot")
+public class AdelitasTeleopV2 extends OpMode {
+    private Chassis chassis;
+    private Robot robot;
+    @Override
+    public void init(){
+        chassis = new Chassis(hardwareMap, telemetry);
+        robot = new Robot(hardwareMap, telemetry);
+    }
+
+    @Override
+    public void loop() {
+        if(gamepad2.a){
+            robot.upwardAssist();
+        } else {
+            robot.downwardsAssist();
+        }
+
+        if (gamepad2.right_trigger >= 0.1){
+            robot.setIntakePower(1);
+        } else if (gamepad2.left_trigger >= 0.1) {
+            robot.setIntakePower(-1);
+        }else {
+            robot.setIntakePower(0);
+        }
+
+        if(gamepad2.right_bumper){
+            robot.setFeedersPower(0.5);
+        }else if(gamepad2.left_bumper){
+            robot.setFeedersPower(-0.5);
+        }
+
+        chassis.mecanumDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x, gamepad1.right_trigger > 0.2);
+
+        if (gamepad1.y) {
+            robot.setLauncherVelocity(robot.LAUNCHER_TARGET_VELOCITY);
+        } else if (gamepad1.b) { // stop flywheel
+            robot.setLauncherVelocity(robot.STOP_SPEED);
+        }
+        if(gamepad2.y){
+            robot.setAngleUp();
+        } else if (gamepad2.x) {
+            robot.setAngleDown();
+        }
+
+        robot.launch(gamepad1.rightBumperWasPressed());
+
+        telemetry.addData("IMUs", hardwareMap.getAllNames(IMU.class));
+        telemetry.addData("State", robot.getLaunchState());
+        telemetry.addData("motorSpeed", robot.getLauncherVelocity());
+        telemetry.update();
+    }
+}
